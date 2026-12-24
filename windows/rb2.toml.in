@@ -1,0 +1,67 @@
+# Raging Blast 2 for Windows (ROG Xbox Ally X) - settings
+# The launcher that opens first edits these; Notepad works too. true/false, numbers, "text".
+
+# ---- Screen ----
+fullscreen = true
+# 1 = the Xbox 360's 720p, 2 = 1440p (sharper, more GPU), 3 = 4K-class
+resolution_scale = 1
+# Keep the 16:9 picture centred with black bars
+present_letterbox = true
+# Keep this on: off runs the game clock at the wrong speed.
+vsync = true
+# No tearing: FIFO (vsync) or mailbox; immediate tears in the videos.
+vulkan_allow_present_mode_immediate = false
+vulkan_allow_present_mode_mailbox = true
+vulkan_allow_present_mode_fifo_relaxed = false
+
+# ---- Graphics engine (same tuning as the Android port) ----
+gpu_plugin = "xenos"
+graphics_backend = "vulkan"
+render_target_path_vulkan = "fbo"
+native_2x_msaa = false
+async_shader_compilation = true
+# Hold the previous picture instead of showing one with parts missing while shaders compile
+vulkan_async_skip_incomplete_frames = true
+store_shaders = true
+texture_cache_memory_limit_soft = 1024
+texture_cache_memory_limit_hard = 3072
+clear_memory_page_state = false
+readback_memexport = true
+readback_memexport_fast = true
+readback_resolve = "none"
+gpu_allow_invalid_fetch_constants = true
+host_present_from_non_ui_thread = true
+
+# ---- Audio ----
+xma_decoder = "new"
+use_dedicated_xma_thread = false
+audio_maxqframes = 16
+# The dialogue is in the centre channel: fold 5.1 to the two speakers
+audio_force_stereo = true
+
+# ---- Controllers / players ----
+input_backend = "sdl"
+mnk_mode = false
+# All "auto" = every pad drives player 1 (like the phone default).
+# For 2 players set input_merge_controllers = false and e.g.
+#   input_player1 = "pad1"   input_player2 = "pad2"
+# (pad1 is the Ally's built-in controller, pad2 the next one you connect)
+input_merge_controllers = true
+input_player1 = "auto"
+input_player2 = "auto"
+input_player3 = "auto"
+input_player4 = "auto"
+
+# ---- DLC (folder with the 4E4D0826\00000002 packages; "" = none) ----
+dlc_package_path = "__DLC__"
+
+# ---- ReShade (put .fx files in reshade\Shaders, list techniques in the preset) ----
+reshade_enabled = false
+reshade_path = "__ROOT__\\reshade"
+reshade_preset = "__ROOT__\\reshade\\ReShadePreset.ini"
+
+# ---- Logs ----
+log_file = "__ROOT__\\logs\\rb2.log"
+log_level = "info"
+log_flush_interval = 1
+mount_cache = true

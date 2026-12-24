@@ -52,6 +52,7 @@ echo "Aplicando overlays do port…"
 # --- rexglue-sdk: substituições ------------------------------------------
 for rel in \
     src/ui/window_sdl.cpp \
+    include/rex/platform/fpscr.h \
     src/ui/CMakeLists.txt \
     cmake/rex_pch.cmake \
     include/rex/string/numeric.h \

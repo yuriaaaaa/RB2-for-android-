@@ -25,6 +25,13 @@
 #include <rex/system/gpu_plugin.h>
 #include <rex/system/xmemory.h>
 
+#ifdef _WIN32
+#include <optional>
+
+#include <rex/input/input_system.h>
+#include "rb2_launcher_win.h"
+#endif
+
 // The launcher writes graphics_backend = "any" (WET's game_cvars.h defines it the same way).
 REXCVAR_DEFINE_STRING(graphics_backend, "any", "GPU",
                       "Graphics API backend: any, d3d12, vulkan")
@@ -57,7 +64,82 @@ class Rb2App : public rex::ReXApp {
     if (const char* cfg = std::getenv("REX_CONFIG_PATH"); cfg && *cfg) {
       paths.config_path = cfg;
     }
+#ifdef _WIN32
+    // Windows (ROG Ally X): everything lives next to the exe, so a double click is enough.
+    //   game\            the extracted disc (default.xex, data\), or
+    //   game_path.txt    one line with the folder of the extracted disc somewhere else
+    //   user\            saves and profile;  cache\  shader cache
+    const auto exe_dir = paths.config_path.parent_path();
+    if (paths.game_data_root.empty()) {
+      std::filesystem::path game = exe_dir / "game";
+      std::ifstream redirect(exe_dir / "game_path.txt");
+      std::string line;
+      if (redirect && std::getline(redirect, line)) {
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '"')) line.pop_back();
+        while (!line.empty() && (line.front() == ' ' || line.front() == '"')) line.erase(0, 1);
+        if (!line.empty()) game = std::filesystem::u8path(line);
+      }
+      paths.game_data_root = game;
+    }
+    if (REXCVAR_GET(user_data_root).empty()) {
+      paths.user_data_root = exe_dir / "user";
+    }
+    if (REXCVAR_GET(cache_root).empty()) {
+      paths.cache_root = exe_dir / "cache";
+    }
+#endif
   }
+
+#ifdef _WIN32
+  // Windows: the settings launcher comes up first (window and ImGui are live, the runtime isn't
+  // built yet). Play saves rb2.toml and starts the game; a window/renderer change restarts the
+  // exe with RB2_SKIP_LAUNCHER=1 so the new settings take effect.
+  std::optional<rex::PathConfig> OnFinalizePaths(
+      const rex::PathConfig& defaults, std::function<void(rex::PathConfig)> resume) override {
+    const char* skip = std::getenv("RB2_SKIP_LAUNCHER");
+    if ((skip && *skip == '1') || !imgui_drawer()) {
+      SetEnvironmentVariableW(L"RB2_SKIP_LAUNCHER", nullptr);
+      return defaults;
+    }
+    new rb2_win::LauncherDialog(
+        imgui_drawer(), defaults.config_path,
+        [this, defaults, resume](bool restart) {
+          if (restart) {
+            rb2_win::RelaunchSkippingLauncher();
+            app_context().CallInUIThreadDeferred([this] { CloseWindow(); });
+            return;
+          }
+          app_context().CallInUIThreadDeferred([defaults, resume] { resume(defaults); });
+        },
+        [this] { app_context().CallInUIThreadDeferred([this] { CloseWindow(); }); });
+    return std::nullopt;
+  }
+
+  // Start + Back held together on any pad: "Quit the game?" with Exit / Continue.
+  void OnPostLaunchModule(rex::system::XThread*) override {
+    quit_watcher_ = std::make_unique<rb2_win::QuitWatcher>([this] {
+      app_context().CallInUIThread([this] {
+        if (!imgui_drawer()) return;
+        auto* input = runtime() ? static_cast<rex::input::InputSystem*>(runtime()->input_system())
+                                : nullptr;
+        new rb2_win::QuitDialog(
+            imgui_drawer(), input, [this] { CloseWindow(); },
+            [this] { if (quit_watcher_) quit_watcher_->SetOpen(false); });
+      });
+    });
+  }
+
+  void OnShutdown() override { quit_watcher_.reset(); }
+
+ private:
+  void CloseWindow() {
+    if (window()) window()->RequestClose();
+    else app_context().QuitFromUIThread();
+  }
+  std::unique_ptr<rb2_win::QuitWatcher> quit_watcher_;
+
+ public:
+#endif
 
   void OnPostLoadXexImage() override { DumpPackIndex(); }
 

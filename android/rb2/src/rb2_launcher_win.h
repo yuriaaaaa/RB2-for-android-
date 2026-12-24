@@ -287,6 +287,8 @@ class LauncherDialog : public rex::ui::ImGuiDialog {
 
     ImGui::BeginChild("##rows", ImVec2(0, io.DisplaySize.y - ImGui::GetTextLineHeightWithSpacing() * 7),
                       false, ImGuiWindowFlags_NoScrollbar);
+    // The font scale belongs to one window; the rows are a child window of their own.
+    ImGui::SetWindowFontScale(scale);
     const char* section = nullptr;
     for (int i = 0; i < n_rows; ++i) {
       Row& r = rows_[i];

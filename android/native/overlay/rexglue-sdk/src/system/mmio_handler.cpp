@@ -31,11 +31,16 @@
 
 using namespace rex::arch;
 
+#ifdef _WIN32
+#define REX_WET_EXPORT __declspec(dllexport)
+#else
+#define REX_WET_EXPORT
+#endif
 namespace rex::runtime {
 
 // WET Android port: write-watch fault statistics for the GPU plugin's perf
 // summary (exported from rexruntime; read and reset by the command processor).
-std::atomic<uint64_t> g_wet_fault_count{0};
+REX_WET_EXPORT std::atomic<uint64_t> g_wet_fault_count{0};
 
 namespace {
 
@@ -111,8 +116,8 @@ void RrxxReportUnhandledFault(arch::Exception* ex, uint32_t guest_address, bool 
 }
 
 }  // namespace
-std::atomic<uint64_t> g_wet_fault_ns{0};
-std::atomic<uint64_t> g_wet_fault_slow_count{0};
+REX_WET_EXPORT std::atomic<uint64_t> g_wet_fault_ns{0};
+REX_WET_EXPORT std::atomic<uint64_t> g_wet_fault_slow_count{0};
 
 MMIOHandler* MMIOHandler::global_handler_ = nullptr;
 

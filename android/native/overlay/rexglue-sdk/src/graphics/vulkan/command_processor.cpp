@@ -514,9 +514,15 @@ std::string WetFormatLockHolders(double frames);
 namespace rex::runtime {
 // WET Android port: write-watch fault statistics (mmio_handler.cpp overlay,
 // exported from rexruntime).
-extern std::atomic<uint64_t> g_wet_fault_count;
-extern std::atomic<uint64_t> g_wet_fault_ns;
-extern std::atomic<uint64_t> g_wet_fault_slow_count;
+#ifdef _WIN32
+// Data from another DLL (rexruntime exports all symbols) needs dllimport.
+#define REX_WET_IMPORT __declspec(dllimport)
+#else
+#define REX_WET_IMPORT
+#endif
+extern REX_WET_IMPORT std::atomic<uint64_t> g_wet_fault_count;
+extern REX_WET_IMPORT std::atomic<uint64_t> g_wet_fault_ns;
+extern REX_WET_IMPORT std::atomic<uint64_t> g_wet_fault_slow_count;
 }  // namespace rex::runtime
 
 namespace rex::graphics::vulkan {

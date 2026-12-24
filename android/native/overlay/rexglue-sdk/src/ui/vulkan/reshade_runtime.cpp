@@ -638,7 +638,11 @@ void Runtime::UpdateSpecialUniforms(Effect& effect, float frame_ms) {
     } else if (source == "date") {
       std::time_t t = std::time(nullptr);
       std::tm tm = {};
+#ifdef _WIN32
+      localtime_s(&tm, &t);
+#else
       localtime_r(&t, &tm);
+#endif
       double v[4] = {double(tm.tm_year + 1900), double(tm.tm_mon + 1), double(tm.tm_mday),
                      double(tm.tm_hour * 3600 + tm.tm_min * 60 + tm.tm_sec)};
       WriteUniform(effect.uniforms, u, v, 4);
